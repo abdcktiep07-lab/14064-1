@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>恒耀 ISO 14064-1 培訓學院</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React and ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fade-in 0.5s ease-out forwards;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+        }
+
+        /* --- Print Styles for PDF Generation --- */
+        @media print {
+            body {
+                background-color: white;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            nav, footer, button, .no-print {
+                display: none !important;
+            }
+            /* Reset container widths for PDF */
+            .max-w-7xl, .max-w-6xl, .max-w-5xl, .max-w-3xl, .max-w-2xl {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            /* Adjust layout for print */
+            .grid {
+                display: block !important;
+            }
+            .grid > div {
+                margin-bottom: 20px;
+                page-break-inside: avoid;
+            }
+            /* Ensure text is dark enough */
+            .text-slate-300, .text-slate-400, .text-slate-500 {
+                color: #334155 !important; /* slate-700 */
+            }
+            .bg-slate-900 {
+                background-color: #1e293b !important; /* Keep dark background for headers if needed, or invert */
+                color: white !important;
+            }
+            /* Hide the decorative background icons */
+            .absolute.opacity-10 {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        // --- Lucide Icons Component Wrapper ---
+        const Icon = ({ name, size = 24, className = "" }) => {
+            const containerRef = useRef(null);
+            
+            useEffect(() => {
+                if (containerRef.current) {
+                    const i = document.createElement('i');
+                    i.setAttribute('data-lucide', name);
+                    containerRef.current.innerHTML = '';
+                    containerRef.current.appendChild(i);
+                    if (window.lucide) {
+                        window.lucide.createIcons({
+                            root: containerRef.current,
+                            icons: window.lucide.icons,
+                            attrs: {
+                                class: className,
+                                width: size,
+                                height: size,
+                                strokeWidth: 2
+                            }
+                        });
+                    }
+                }
+            }, [name, size, className]);
+
+            return <span ref={containerRef} style={{ display: 'inline-flex', verticalAlign: 'middle' }}></span>;
+        };
+
+        // --- Data: Departments ---
+        const departments = [
+            '總務部', '人資部', '製一部', '製二部', '生技部', 
+            '造機部', '資材部', '業一部', '業二部', '生管部', 
+            '後處理部', '表面處理部', '品保部', '環安衛', '其他'
+        ];
+
+        // --- Data: Curriculum Syllabus ---
+        const syllabusData = [
+          {
+            level: "Level 1: 基礎認知與邊界",
+            title: "模組一：觀念建立與邊界設定",
+            target: "全體同仁 / 各部門窗口",
+            description: "理解淨零趨勢，劃定盤查戰場。",
+            units: [
+              {
+                id: "1-1",
+                title: "淨零聖杯的試煉",
+                content: "解析歐盟 CBAM 與碳稅對螺絲扣件業的衝擊。介紹 ISO 14064-1:2018 標準與 GHG Protocol 的差異，以及盤查五大原則（相關性、完整性、一致性、準確度、透明度）。",
+                boltunContext: "結合《螺絲起飛》劇本概念，說明為何國際客戶要求恒耀出具「碳護照」。"
+              },
+              {
+                id: "1-2",
+                title: "劃出你的戰場：邊界設定",
+                content: "學習組織邊界（控制權法 vs. 股權比例法）與報告邊界（重大性準則）。決定哪些範疇三（間接排放）應納入。",
+                boltunContext: "解析恒耀 2024 報告書邊界：涵蓋台灣廠區（依據 GM81A 計畫），排除海外子公司。討論「外包廢棄物處理」納入邏輯。"
+              },
+              {
+                id: "1-3",
+                title: "基準年的奧義",
+                content: "基準年的定義與重新計算的時機（併購、方法變更、誤差超標）。",
+                boltunContext: "說明設定 2024 為盤查報告書年份的意義，及未來若擴廠時的調整機制。"
+              }
+            ]
+          },
+          {
+            level: "Level 2: 排放源鑑別與量化",
+            title: "模組二：排放源鑑別與量化特訓",
+            target: "環安衛 / 廠務 / 統計人員",
+            description: "獵捕隱形怪獸，精準計算碳帳。",
+            units: [
+              {
+                id: "2-1",
+                title: "獵捕隱形怪獸：類別 1 (直接排放)",
+                content: "固定燃燒（發電機、鍋爐）、移動燃燒（公務車、堆高機）、逸散排放（冷媒、化糞池、滅火器）、製程排放（乙炔、焊條）。",
+                boltunContext: "實戰演練：總務部如何記錄 R-134a/R-410A 冷媒填充量？製二部乙炔使用量是用「採購單」還是「領料單」？"
+              },
+              {
+                id: "2-2",
+                title: "能源的代價：類別 2 (能源間接)",
+                content: "外購電力計算公式：度數 × 電力排碳係數。係數引用的年份陷阱。",
+                boltunContext: "解析台電電費單：區分「計費期間」與「實際用電期間」的差異，避免算錯年份（如 2023 係數 vs 2024 係數）。"
+              },
+              {
+                id: "2-3",
+                title: "價值鏈的足跡：類別 3-6 (其他間接)",
+                content: "類別 3 (上游運輸)、類別 4 (組織使用產品)、重大性評估準則。",
+                boltunContext: "探討恒耀「員工通勤」數據收集方式（問卷/里程估算）與「上游原料運輸」的計算邊界。"
+              }
+            ]
+          },
+          {
+            level: "Level 3: 內部查證員實戰",
+            title: "模組三：內部查證員攻防",
+            target: "內部查證員 / 主管",
+            description: "換位思考，找出數據漏洞。",
+            units: [
+              {
+                id: "3-1",
+                title: "查證員的放大鏡",
+                content: "風險評估、交叉比對技巧、三角驗證法（發票金額 ÷ 單價 = 使用量？）。",
+                boltunContext: "模擬查核總務部汽油單據與里程表是否勾稽。檢查數據轉記錯誤（手誤、單位錯誤）。"
+              },
+              {
+                id: "3-2",
+                title: "實質性與抽樣",
+                content: "不符合事項 (Non-conformity)、實質性門檻 (5%)、顯著性門檻 (3%)。",
+                boltunContext: "依據恒耀程序書，判斷誤差 4% 時是否需開立矯正措施單？理解 TUV Rheinland 外稽重點。"
+              },
+              {
+                id: "3-3",
+                title: "應對外稽攻防",
+                content: "外稽常見 10 大問題、證據保存與可追溯性 (Traceability)。",
+                boltunContext: "角色扮演：當 BSI 或 SGS 查證員質疑係數來源時，如何展示佐證資料（如 IPCC AR6 GWP 值）。"
+              }
+            ]
+          }
+        ];
+
+        // --- Data: Quiz Questions (Full 125 Question Bank) ---
+        const quizData = [
+          // --- Module 1: 邊界設定 ---
+          { id: 1, category: "邊界設定", question: "關於「組織邊界」的設定方法，下列何者不屬於 ISO 14064-1 認可的方法？", options: [{id:"A", text:"股權持分法"}, {id:"B", text:"財務控制權法"}, {id:"C", text:"營運控制權法"}, {id:"D", text:"土地面積法"}], correctAnswer: "D", explanation: "ISO 14064-1 僅規範控制權法（財務/營運）與股權持分法。土地面積與溫室氣體管理權責無直接關聯。" },
+          { id: 2, category: "邊界設定", question: "恒耀工業採用「營運控制權法」設定邊界，若有一間持股 40% 但具有完整人事、財務與營運主導權的子公司，是否應納入盤查？", options: [{id:"A", text:"否，因為持股未過半"}, {id:"B", text:"是，因為擁有營運控制權"}, {id:"C", text:"僅需盤查 40% 的排放量"}, {id:"D", text:"視子公司意願而定"}], correctAnswer: "B", explanation: "在營運控制權法下，只要能主導營運政策，無論持股比例多少，皆需 100% 納入。" },
+          { id: 3, category: "邊界設定", question: "下列哪一項更動「不需要」重新計算基準年 (Base Year)？", options: [{id:"A", text:"併購了一間新的熱處理廠"}, {id:"B", text:"發現過去的計算公式有重大錯誤"}, {id:"C", text:"2024 年的產量因訂單增加而自然成長 20%"}, {id:"D", text:"組織邊界發生結構性改變"}], correctAnswer: "C", explanation: "單純的產能增減屬於「有機成長/衰退」，不影響基準年的比較基準，無須重算。" },
+          { id: 4, category: "邊界設定", question: "關於 ISO 14064-1:2018 的「報告邊界」，下列敘述何者正確？", options: [{id:"A", text:"僅需盤查類別 1 與類別 2"}, {id:"B", text:"必須盤查所有間接排放"}, {id:"C", text:"應應用「重大性準則」來評估並解釋哪些間接排放應納入"}, {id:"D", text:"報告邊界由外部查證員決定"}], correctAnswer: "C", explanation: "新版標準要求組織建立重大性準則，自行評估哪些間接排放顯著並應納入報告。" },
+          { id: 5, category: "邊界設定", question: "恒耀將員工宿舍外包給清潔公司管理，若該宿舍位於廠區內且電費由恒耀支付，該宿舍用電應歸類為？", options: [{id:"A", text:"類別 2 (能源間接)"}, {id:"B", text:"類別 3 (上游租賃)"}, {id:"C", text:"類別 4 (組織使用產品)"}, {id:"D", text:"不需盤查"}], correctAnswer: "A", explanation: "因電費由恒耀支付且位於廠內，通常視為恒耀擁有營運控制權，故屬類別 2。" },
+          { id: 6, category: "邊界設定", question: "依據重大性準則，下列何者通常「不是」評估排放源是否重大的考量因素？", options: [{id:"A", text:"排放量的大小"}, {id:"B", text:"數據取得的難易度"}, {id:"C", text:"利害關係人的關注程度"}, {id:"D", text:"排放源的顏色"}], correctAnswer: "D", explanation: "顏色與溫室氣體管理無關。數據難易度雖非絕對排除理由，但常作為評估依據之一，最關鍵是量體與影響力。" },
+          { id: 7, category: "邊界設定", question: "若恒耀在 2024 年決定將原本自有的車隊全部外包給物流公司，這屬於哪種變化？", options: [{id:"A", text:"組織邊界內的活動轉移至範疇三"}, {id:"B", text:"溫室氣體移除增量"}, {id:"C", text:"基準年不需調整"}, {id:"D", text:"排放係數變更"}], correctAnswer: "A", explanation: "這是典型的「外包」(Outsourcing)，排放源從類別 1 (自有車輛) 轉移至間接排放類別 (外包運輸)。" },
+          { id: 8, category: "邊界設定", question: "關於「溫室氣體移除」(Removals)，下列何者正確？", options: [{id:"A", text:"可以直接扣抵排放量"}, {id:"B", text:"必須與排放量分開報告，不得逕行扣抵"}, {id:"C", text:"只要有種樹就可以隨意計算"}, {id:"D", text:"購買碳權屬於移除的一種"}], correctAnswer: "B", explanation: "ISO 14064-1 要求排放量 (Emissions) 與移除量 (Removals) 必須分開量化與報告。" },
+          { id: 9, category: "邊界設定", question: "設定基準年時，若歷史數據不完整或不可靠，組織應如何處理？", options: [{id:"A", text:"強行推估一個數字"}, {id:"B", text:"選擇數據可靠的第一個年份作為基準年"}, {id:"C", text:"放棄設定基準年"}, {id:"D", text:"使用未來的預測數據"}], correctAnswer: "B", explanation: "基準年必須具備可驗證性與代表性，若歷史數據品質不佳，應選擇資料完整的年份。" },
+          { id: 10, category: "邊界設定", question: "下列哪種氣體「不屬於」京都議定書規範的七大溫室氣體，但蒙特婁議定書有管制？", options: [{id:"A", text:"CO₂"}, {id:"B", text:"CH₄"}, {id:"C", text:"SF₆"}, {id:"D", text:"CFC-11 (氟氯碳化物)"}], correctAnswer: "D", explanation: "CFCs 是破壞臭氧層物質，由蒙特婁議定書管制；ISO 14064-1 盤查的是 HFCs, PFCs 等七大溫室氣體。" },
+          { id: 11, category: "邊界設定", question: "若恒耀的主要廠區與倉庫位於不同地點，且皆由恒耀營運管理，這兩個地點應如何處理？", options: [{id:"A", text:"分別出具兩份報告書"}, {id:"B", text:"視為同一個組織邊界內的設施，數據應彙整報告"}, {id:"C", text:"只盤查廠區，倉庫忽略"}, {id:"D", text:"倉庫算類別 4"}], correctAnswer: "B", explanation: "組織邊界包含組織控制下的所有設施，地理位置不同不影響邊界判定，應合併計算。" },
+          { id: 12, category: "邊界設定", question: "若使用「股權持分法」，恒耀擁有某合資工廠 30% 的股權，該工廠總排放為 1000 噸，恒耀應報告多少？", options: [{id:"A", text:"0 噸"}, {id:"B", text:"300 噸"}, {id:"C", text:"1000 噸"}, {id:"D", text:"500 噸"}], correctAnswer: "B", explanation: "股權持分法按持股比例認列排放量：1000 * 30% = 300 噸。" },
+          { id: 13, category: "邊界設定", question: "下列何者屬於「生物源 CO₂ 排放」？", options: [{id:"A", text:"燃燒煤炭"}, {id:"B", text:"燃燒柴油"}, {id:"C", text:"燃燒木質廢料或生質燃料"}, {id:"D", text:"化學製程產生的 CO₂"}], correctAnswer: "C", explanation: "源自生物質（如木材、農廢）燃燒產生的 CO₂ 屬於生物源排放。" },
+          { id: 14, category: "邊界設定", question: "生物源 CO₂ 排放是否應計入範疇一 (Category 1) 的總排放量中？", options: [{id:"A", text:"是，直接加總"}, {id:"B", text:"否，應獨立於範疇一之外單獨報告"}, {id:"C", text:"完全不用報告"}, {id:"D", text:"只有在 ISO 14067 才需要"}], correctAnswer: "B", explanation: "ISO 14064-1 要求生物源 CO₂ 必須與化石燃料源 CO₂ 分開報告。" },
+          { id: 15, category: "邊界設定", question: "關於「顯著性門檻」用於基準年重算的判定，通常建議設定為多少？", options: [{id:"A", text:"1%"}, {id:"B", text:"3% - 5%"}, {id:"C", text:"10%"}, {id:"D", text:"0%"}], correctAnswer: "B", explanation: "一般實務上，若累積變動超過 3-5%，則需重新計算基準年以維持可比性。" },
+          { id: 16, category: "邊界設定", question: "恒耀將原本自製的螺絲電鍍製程改為委外加工，這在盤查報告書中應如何揭露？", options: [{id:"A", text:"不需揭露"}, {id:"B", text:"說明邊界變更，並將原本的類別 1 排放轉移至類別 3 或 4"}, {id:"C", text:"將委外廠商納入組織邊界"}, {id:"D", text:"繼續算在類別 1"}], correctAnswer: "B", explanation: "這是營運模式改變導致的邊界重分配，需透明揭露並重新評估間接排放。" },
+          { id: 17, category: "邊界設定", question: "若組織邊界採用「財務控制權法」，關鍵判定標準為何？", options: [{id:"A", text:"是否主導財務政策以獲取經濟利益"}, {id:"B", text:"是否負責日常設備維修"}, {id:"C", text:"是否擁有土地所有權狀"}, {id:"D", text:"是否掛有公司招牌"}], correctAnswer: "A", explanation: "財務控制權關注的是財務決策權與利益流向。" },
+          { id: 18, category: "邊界設定", question: "下列哪種溫室氣體通常與電力設備的絕緣有關？", options: [{id:"A", text:"CO₂"}, {id:"B", text:"CH₄"}, {id:"C", text:"SF₆"}, {id:"D", text:"NF₃"}], correctAnswer: "C", explanation: "六氟化硫 (SF₆) 廣泛用於高壓開關設備 (GIS) 的絕緣。" },
+          { id: 19, category: "邊界設定", question: "ISO 14064-1:2018 將間接排放分為幾個子類別（類別 3-6）？", options: [{id:"A", text:"1 個"}, {id:"B", text:"2 個"}, {id:"C", text:"4 個"}, {id:"D", text:"無限多個"}], correctAnswer: "C", explanation: "2018 版標準將間接排放細分為類別 3 (運輸)、類別 4 (產品使用)、類別 5 (產品關聯)、類別 6 (其他)。" },
+          { id: 20, category: "邊界設定", question: "盤查報告書的「報告期間」通常為？", options: [{id:"A", text:"任意一個月"}, {id:"B", text:"連續的 12 個月"}, {id:"C", text:"5 年"}, {id:"D", text:"視心情而定"}], correctAnswer: "B", explanation: "為了與財務報告一致且具可比性，通常以一年為週期。" },
+          { id: 21, category: "邊界設定", question: "若 A 廠由公司直營，B 廠出租給他人且無權干涉營運，採「營運控制權法」時：", options: [{id:"A", text:"A、B 廠都要盤查"}, {id:"B", text:"只有 A 廠需納入類別 1 & 2"}, {id:"C", text:"只有 B 廠要盤查"}, {id:"D", text:"都不用盤查"}], correctAnswer: "B", explanation: "無營運控制權的 B 廠不計入直接排放，視為下游租賃資產的間接排放。" },
+          { id: 22, category: "邊界設定", question: "「重大性準則」的制定應考慮哪些面向？", options: [{id:"A", text:"僅考慮排放量大小"}, {id:"B", text:"排放量、影響力、風險與機會、利害關係人關注度等"}, {id:"C", text:"僅考慮資料是否好拿"}, {id:"D", text:"查證員的喜好"}], correctAnswer: "B", explanation: "綜合評估量化與質性因素是制定重大性準則的最佳實務。" },
+          { id: 23, category: "邊界設定", question: "報告邊界若排除某些「顯著」的間接排放源，必須：", options: [{id:"A", text:"假裝沒發生"}, {id:"B", text:"在報告書中解釋排除的理由"}, {id:"C", text:"用猜的數字填補"}, {id:"D", text:"罰款"}], correctAnswer: "B", explanation: "ISO 14064-1 要求若排除已鑑別為顯著的排放源，必須說明正當理由。" },
+          { id: 24, category: "邊界設定", question: "基準年排放量在什麼情況下「不可以」調整？", options: [{id:"A", text:"發現過去計算有重大錯誤"}, {id:"B", text:"組織結構併購或剝離"}, {id:"C", text:"為了讓績效更好看"}, {id:"D", text:"量化方法重大變更"}], correctAnswer: "C", explanation: "基準年調整必須基於客觀事實，不得為了操弄績效而調整。" },
+          { id: 25, category: "邊界設定", question: "下列何者屬於 ISO 14064-1:2018 規定的「類別 4」？", options: [{id:"A", text:"員工通勤"}, {id:"B", text:"購買原物料的上游碳足跡"}, {id:"C", text:"產品使用排放"}, {id:"D", text:"廢棄物運送"}], correctAnswer: "B", explanation: "類別 4 涵蓋「購買的商品與服務」，即供應鏈上游的隱含碳排放。" },
+
+          // --- Module 2: 排放源鑑別 ---
+          { id: 26, category: "排放源鑑別", question: "廠內使用的「乙炔」(C₂H₂) 進行切割作業，屬於哪一類排放？", options: [{id:"A", text:"類別 1 - 固定燃燒"}, {id:"B", text:"類別 1 - 製程排放"}, {id:"C", text:"類別 1 - 移動燃燒"}, {id:"D", text:"類別 2 - 能源間接"}], correctAnswer: "B", explanation: "乙炔在切割/焊接過程中發生化學反應釋放 CO₂，屬於類別 1 的直接排放。" },
+          { id: 27, category: "排放源鑑別", question: "辦公室飲水機使用的冷媒 R-134a，若有填充紀錄，應歸類於？", options: [{id:"A", text:"類別 1 - 逸散排放"}, {id:"B", text:"類別 1 - 移動燃燒"}, {id:"C", text:"類別 2 - 能源間接"}, {id:"D", text:"類別 4 - 使用產品"}], correctAnswer: "A", explanation: "人為系統的溫室氣體洩漏（如冷媒、滅火器）屬於逸散排放。" },
+          { id: 28, category: "排放源鑑別", question: "廠內的「化糞池」會產生何種主要的溫室氣體？", options: [{id:"A", text:"CO₂"}, {id:"B", text:"N₂O"}, {id:"C", text:"CH₄ (甲烷)"}, {id:"D", text:"SF₆"}], correctAnswer: "C", explanation: "化糞池的厭氧分解過程主要產生甲烷 (CH₄)。" },
+          { id: 29, category: "排放源鑑別", question: "恒耀向台電購買的電力，屬於哪一類別？", options: [{id:"A", text:"類別 1"}, {id:"B", text:"類別 2"}, {id:"C", text:"類別 3"}, {id:"D", text:"類別 4"}], correctAnswer: "B", explanation: "輸入能源（電力、蒸汽、熱能）的間接排放屬於類別 2。" },
+          { id: 30, category: "排放源鑑別", question: "員工駕駛「自有私家車」上下班的排放，屬於？", options: [{id:"A", text:"類別 1"}, {id:"B", text:"類別 2"}, {id:"C", text:"類別 3"}, {id:"D", text:"不屬於盤查範圍"}], correctAnswer: "C", explanation: "車輛非公司資產，且為員工通勤用途，歸類於類別 3。" },
+          { id: 31, category: "排放源鑑別", question: "廠內的高壓電力設備（GIS開關箱）可能逸散哪種氣體？", options: [{id:"A", text:"CO₂"}, {id:"B", text:"CH₄"}, {id:"C", text:"SF₆"}, {id:"D", text:"NF₃"}], correctAnswer: "C", explanation: "SF₆ 常用於高壓絕緣，GWP 值極高，須特別注意洩漏。" },
+          { id: 32, category: "排放源鑑別", question: "委託外部貨運公司將螺絲產品運送到高雄港，這段運輸排放屬於？", options: [{id:"A", text:"類別 1"}, {id:"B", text:"類別 3 (下游運輸)"}, {id:"C", text:"類別 4"}, {id:"D", text:"類別 2"}], correctAnswer: "B", explanation: "產品出廠後的運輸，若費用由公司支付但非公司車輛，屬類別 3 下游運輸。" },
+          { id: 33, category: "排放源鑑別", question: "關於「生質能源」(Biogenic) 的排放（如燃燒木屑），ISO 14064-1 規定如何處理？", options: [{id:"A", text:"直接計入類別 1"}, {id:"B", text:"完全忽略"}, {id:"C", text:"CO₂ 獨立報告，CH₄ 與 N₂O 需計入"}, {id:"D", text:"視同化石燃料"}], correctAnswer: "C", explanation: "生質燃料的 CO₂ 視為碳循環一部分，需獨立呈現；但其他氣體仍屬人為排放。" },
+          { id: 34, category: "排放源鑑別", question: "廠內的堆高機若為「柴油」引擎，其排放屬於？", options: [{id:"A", text:"類別 1 - 移動燃燒"}, {id:"B", text:"類別 1 - 固定燃燒"}, {id:"C", text:"類別 2"}, {id:"D", text:"類別 3"}], correctAnswer: "A", explanation: "堆高機具備移動能力且使用燃油，屬移動燃燒源。" },
+          { id: 35, category: "排放源鑑別", question: "製程中使用的氬氣 (Argon) 焊接保護氣，是否為溫室氣體？", options: [{id:"A", text:"是"}, {id:"B", text:"否"}], correctAnswer: "B", explanation: "氬氣是惰性氣體，非 GHG Protocol 規範的溫室氣體，不需盤查。" },
+          { id: 36, category: "排放源鑑別", question: "CO₂ 滅火器在緊急演練時噴發，這部分的排放屬於？", options: [{id:"A", text:"類別 1 - 逸散排放"}, {id:"B", text:"類別 1 - 固定燃燒"}, {id:"C", text:"類別 2"}, {id:"D", text:"不用算"}], correctAnswer: "A", explanation: "滅火器藥劑 (CO₂) 的釋放屬於人為逸散，應納入類別 1 計算。" },
+          { id: 37, category: "排放源鑑別", question: "總務部的公務車若使用「電動車」(EV)，其排放來源主要為何？", options: [{id:"A", text:"類別 1"}, {id:"B", text:"類別 2 - 充電電力"}, {id:"C", text:"完全零排放"}, {id:"D", text:"逸散排放"}], correctAnswer: "B", explanation: "電動車本身無尾氣排放，其碳排來自充電用的電力 (Scope 2)。" },
+          { id: 38, category: "排放源鑑別", question: "若公司有使用緊急發電機 (柴油)，每年僅試車運轉 2 小時，是否需要盤查？", options: [{id:"A", text:"不需要，量太小"}, {id:"B", text:"需要，屬於類別 1 固定燃燒"}, {id:"C", text:"屬於類別 2"}, {id:"D", text:"屬於類別 4"}], correctAnswer: "B", explanation: "即便是少量排放，仍屬直接排放源，應鑑別並計算。" },
+          { id: 39, category: "排放源鑑別", question: "下列何者「不屬於」類別 1 直接排放？", options: [{id:"A", text:"鍋爐燃燒天然氣"}, {id:"B", text:"製程碳酸鹽分解"}, {id:"C", text:"外購蒸汽"}, {id:"D", text:"自有貨車燃燒柴油"}], correctAnswer: "C", explanation: "外購蒸汽屬於類別 2 (能源間接)。" },
+          { id: 40, category: "排放源鑑別", question: "關於「冷媒」的排放，除了填充量法，還可以用什麼方法估算？", options: [{id:"A", text:"採購量法"}, {id:"B", text:"設備容量法"}, {id:"C", text:"質量平衡法"}, {id:"D", text:"以上皆可"}], correctAnswer: "D", explanation: "實務上若無精確維修單，常用逸散率法推估；若有單據則用質量平衡或填充量法。" },
+          { id: 41, category: "排放源鑑別", question: "恒耀外包廢棄物處理商將工廠垃圾運走，這段運輸屬於？", options: [{id:"A", text:"類別 1"}, {id:"B", text:"類別 3 (廢棄物運輸)"}, {id:"C", text:"類別 2"}, {id:"D", text:"類別 4"}], correctAnswer: "B", explanation: "廢棄物產生的運輸屬於類別 3。" },
+          { id: 42, category: "排放源鑑別", question: "下列哪種設備「不會」產生範疇一排放？", options: [{id:"A", text:"燃油鍋爐"}, {id:"B", text:"太陽能發電板"}, {id:"C", text:"柴油堆高機"}, {id:"D", text:"化糞池"}], correctAnswer: "B", explanation: "太陽能板運作時不產生溫室氣體。" },
+          { id: 43, category: "排放源鑑別", question: "若廠內有植樹，樹木吸收的 CO₂ 應如何處理？", options: [{id:"A", text:"直接從總排放量扣除"}, {id:"B", text:"歸類為「移除」(Removal) 單獨報告"}, {id:"C", text:"忽略不計"}, {id:"D", text:"賣給別人"}], correctAnswer: "B", explanation: "移除量需單獨報告，不可與排放量混淆。" },
+          { id: 44, category: "排放源鑑別", question: "供應商將原料送到恒耀工廠，這段運輸若由供應商負責，屬於恒耀的？", options: [{id:"A", text:"類別 1"}, {id:"B", text:"類別 3 (上游運輸)"}, {id:"C", text:"類別 2"}, {id:"D", text:"不屬於盤查範圍"}], correctAnswer: "B", explanation: "這是典型的上游運輸配送 (Upstream Transportation)。" },
+          { id: 45, category: "排放源鑑別", question: "下列何者是含氟溫室氣體 (F-gases)？", options: [{id:"A", text:"CO₂"}, {id:"B", text:"CH₄"}, {id:"C", text:"HFC-23"}, {id:"D", text:"N₂O"}], correctAnswer: "C", explanation: "氫氟碳化物 (HFCs) 屬於含氟氣體。" },
+          { id: 46, category: "排放源鑑別", question: "關於「類別 4：組織使用產品」，下列何者為例？", options: [{id:"A", text:"公務車用油"}, {id:"B", text:"採購物品的隱含碳足跡"}, {id:"C", text:"用電"}, {id:"D", text:"員工出差"}], correctAnswer: "B", explanation: "採購物品（Goods）的碳足跡屬於類別 4。" },
+          { id: 47, category: "排放源鑑別", question: "員工出差搭乘高鐵，屬於？", options: [{id:"A", text:"類別 1"}, {id:"B", text:"類別 3 (商務差旅)"}, {id:"C", text:"類別 2"}, {id:"D", text:"類別 4"}], correctAnswer: "B", explanation: "商務差旅 (Business Travel) 屬類別 3。" },
+          { id: 48, category: "排放源鑑別", question: "廠內食堂使用瓦斯爐烹飪，屬於？", options: [{id:"A", text:"類別 1 (固定燃燒)"}, {id:"B", text:"類別 2"}, {id:"C", text:"類別 4"}, {id:"D", text:"員工福利，不用算"}], correctAnswer: "A", explanation: "瓦斯 (LPG/NG) 燃燒屬於直接排放。" },
+          { id: 49, category: "排放源鑑別", question: "污水處理廠的厭氧處理過程主要排放？", options: [{id:"A", text:"CO₂"}, {id:"B", text:"CH₄"}, {id:"C", text:"N₂O"}, {id:"D", text:"HFCs"}], correctAnswer: "B", explanation: "厭氧過程主要產生甲烷。" },
+          { id: 50, category: "排放源鑑別", question: "判斷一個排放源是否應鑑別出來，首要依據是？", options: [{id:"A", text:"是否位於組織邊界內"}, {id:"B", text:"是否有人在看"}, {id:"C", text:"排放係數是否好找"}, {id:"D", text:"心情"}], correctAnswer: "A", explanation: "位於組織邊界內的排放源必須先鑑別，再評估重大性。" },
+
+          // --- Module 3: 量化計算 ---
+          { id: 51, category: "量化計算", question: "計算溫室氣體排放量的基本公式為何？", options: [{id:"A", text:"活動數據 × 排放係數 × GWP"}, {id:"B", text:"活動數據 ÷ 排放係數"}, {id:"C", text:"產量 × 碳稅稅率"}, {id:"D", text:"員工人數 × 平均碳排"}], correctAnswer: "A", explanation: "基本公式 = 活動數據 × 排放係數 × 全球暖化潛勢 (GWP)。" },
+          { id: 52, category: "量化計算", question: "恒耀 2024 年盤查報告書應優先使用哪個版本的 GWP 值？", options: [{id:"A", text:"IPCC AR1"}, {id:"B", text:"IPCC AR4"}, {id:"C", text:"IPCC AR6"}, {id:"D", text:"京都議定書版"}], correctAnswer: "C", explanation: "依據國際趨勢與標準要求，應使用最新版（目前為 AR6）。" },
+          { id: 53, category: "量化計算", question: "將 100 公升的柴油換算成熱值（公秉油當量），需要參考什麼資料？", options: [{id:"A", text:"能源局公告的熱值表"}, {id:"B", text:"台電電費單"}, {id:"C", text:"水費單"}, {id:"D", text:"員工體重表"}], correctAnswer: "A", explanation: "燃料熱值需參考能源局公告數據。" },
+          { id: 54, category: "量化計算", question: "計算電力排放時，若 2024 年的電力係數尚未公告，應如何處理？", options: [{id:"A", text:"暫用 2023 年係數並註明"}, {id:"B", text:"自己發明一個係數"}, {id:"C", text:"使用 0 計算"}, {id:"D", text:"延後一年"}], correctAnswer: "A", explanation: "實務上可先沿用最近一期係數並備註，待公告後修正或於次年調整。" },
+          { id: 55, category: "量化計算", question: "冷媒 R-410A 是混合冷媒，計算 GWP 時應？", options: [{id:"A", text:"直接查 R-410A 的 GWP"}, {id:"B", text:"分別計算 R-32 和 R-125 後加總"}, {id:"C", text:"兩者皆可 (通常表定已有混合值)"}, {id:"D", text:"只計算 R-32"}], correctAnswer: "C", explanation: "係數表通常已提供混合後的 GWP。" },
+          { id: 56, category: "量化計算", question: "CO₂e (二氧化碳當量) 的意義是？", options: [{id:"A", text:"所有氣體重量總和"}, {id:"B", text:"將不同溫室氣體換算成同等效力的 CO₂ 重量"}, {id:"C", text:"只有 CO₂ 排放量"}, {id:"D", text:"碳稅金額"}], correctAnswer: "B", explanation: "透過 GWP 值將各氣體轉為 CO₂e 統一衡量。" },
+          { id: 57, category: "量化計算", question: "1 度電 (kWh) 等於多少焦耳 (J)？", options: [{id:"A", text:"3,600 J"}, {id:"B", text:"3.6 MJ (三百六十萬焦耳)"}, {id:"C", text:"1,000 J"}, {id:"D", text:"1 J"}], correctAnswer: "B", explanation: "1 kWh = 1000W * 3600s = 3.6 MJ。" },
+          { id: 58, category: "量化計算", question: "若發現某個排放係數的單位是 kgCO₂e/L，而活動數據是「金額」，該如何計算？", options: [{id:"A", text:"直接相乘"}, {id:"B", text:"將金額除以單價換算成公升，再乘係數"}, {id:"C", text:"將係數換算成金額"}, {id:"D", text:"無法計算"}], correctAnswer: "B", explanation: "單位必須一致（公升對公升）才能相乘。" },
+          { id: 59, category: "量化計算", question: "「活動數據」來源的優先順序，下列何者最佳？", options: [{id:"A", text:"儀表讀數 > 發票/單據 > 推估值"}, {id:"B", text:"推估值 > 儀表讀數"}, {id:"C", text:"同業平均 > 實際數據"}, {id:"D", text:"發票 > 儀表讀數"}], correctAnswer: "A", explanation: "直接量測（儀表）最準，其次是交易憑證，最後是推估。" },
+          { id: 60, category: "量化計算", question: "計算員工通勤排放時，最困難的是什麼？", options: [{id:"A", text:"找到係數"}, {id:"B", text:"收集每位員工真實且準確的通勤里程與車種"}, {id:"C", text:"乘法運算"}, {id:"D", text:"確定 GWP"}], correctAnswer: "B", explanation: "類別 3 的挑戰在於活動數據收集（問卷回收、真實性）。" },
+          { id: 61, category: "量化計算", question: "若柴油的排放係數為 2.6 kgCO₂/L，使用 1,000 公升柴油的排放量為？", options: [{id:"A", text:"2.6 公噸 CO₂"}, {id:"B", text:"2,600 公噸 CO₂"}, {id:"C", text:"260 公斤 CO₂"}, {id:"D", text:"26 公噸 CO₂"}], correctAnswer: "A", explanation: "1000 * 2.6 = 2600 kg = 2.6 公噸。" },
+          { id: 62, category: "量化計算", question: "用電量的「計費期間」與「實際用電期間」不同時，應如何處理？", options: [{id:"A", text:"直接用帳單月份"}, {id:"B", text:"依據日數比例進行切割與分配 (Prorate)"}, {id:"C", text:"多的天數送給明年"}, {id:"D", text:"忽略最後一張帳單"}], correctAnswer: "B", explanation: "為確保年度邊界精準，應依天數比例切割跨年度帳單。" },
+          { id: 63, category: "量化計算", question: "乙炔 (C₂H₂) 的化學燃燒反應式計算排放量，屬於哪種量化方法？", options: [{id:"A", text:"排放係數法"}, {id:"B", text:"質量平衡法"}, {id:"C", text:"直接監測法"}, {id:"D", text:"猜測法"}], correctAnswer: "B", explanation: "依據化學反應式推算碳的流向與轉化，屬質量平衡法的一種應用。" },
+          { id: 64, category: "量化計算", question: "下列哪個單位的 GWP 值最大？", options: [{id:"A", text:"CO₂"}, {id:"B", text:"CH₄"}, {id:"C", text:"N₂O"}, {id:"D", text:"SF₆"}], correctAnswer: "D", explanation: "SF₆ 的 GWP 值高達 23,500 左右。" },
+          { id: 65, category: "量化計算", question: "1 公秉 (KL) 等於多少公升 (L)？", options: [{id:"A", text:"100"}, {id:"B", text:"1,000"}, {id:"C", text:"10,000"}, {id:"D", text:"10"}], correctAnswer: "B", explanation: "1 KL = 1,000 L。" },
+          { id: 66, category: "量化計算", question: "如果排放係數是「高位熱值」(HHV) 基礎，但活動數據是「低位熱值」(LHV)，會造成？", options: [{id:"A", text:"計算準確"}, {id:"B", text:"排放量被低估"}, {id:"C", text:"排放量被高估或不準確，需進行轉換"}, {id:"D", text:"沒差"}], correctAnswer: "C", explanation: "需注意係數基準是否一致，否則需轉換。" },
+          { id: 67, category: "量化計算", question: "計算範疇二電力排放時，若有購買綠電憑證 (T-REC)，可以？", options: [{id:"A", text:"降低電力排放係數"}, {id:"B", text:"只能用一般電網係數"}, {id:"C", text:"兩者皆應報告 (雙重報告)"}, {id:"D", text:"直接扣除總用電量"}], correctAnswer: "C", explanation: "ISO 14064-1:2018 鼓勵雙重報告 (Location-based & Market-based)。" },
+          { id: 68, category: "量化計算", question: "關於不確定性 (Uncertainty) 的量化，通常使用什麼統計指標？", options: [{id:"A", text:"平均值"}, {id:"B", text:"信心水準 95% 下的信賴區間"}, {id:"C", text:"最大值"}, {id:"D", text:"最小值"}], correctAnswer: "B", explanation: "標準作法是評估 95% 信心水準下的不確定性範圍。" },
+          { id: 69, category: "量化計算", question: "水費單上的用水量單位通常是？", options: [{id:"A", text:"公升"}, {id:"B", text:"度 (立方公尺, m³)"}, {id:"C", text:"加侖"}, {id:"D", text:"桶"}], correctAnswer: "B", explanation: "1 度水 = 1 m³ = 1,000 公升。" },
+          { id: 70, category: "量化計算", question: "若活動數據單位為 m³，係數單位為 kgCO₂e/MJ，中間缺了什麼步驟？", options: [{id:"A", text:"不缺"}, {id:"B", text:"需將 m³ 乘以熱值轉換為 MJ"}, {id:"C", text:"除以 1000"}, {id:"D", text:"係數乘以 10"}], correctAnswer: "B", explanation: "體積單位需先轉為熱值單位才能套用熱值基礎的係數。" },
+          { id: 71, category: "量化計算", question: "盤查時發現「滅火器」沒有噴發紀錄，排放量應為？", options: [{id:"A", text:"0"}, {id:"B", text:"全算"}, {id:"C", text:"依逸散率推估"}, {id:"D", text:"100 公斤"}], correctAnswer: "A", explanation: "若有點檢紀錄確認壓力正常無洩漏，則該年度排放量為 0。" },
+          { id: 72, category: "量化計算", question: "公務車油單上只有「金額」，沒有「公升數」，最準確的處理方式？", options: [{id:"A", text:"用年平均油價推算"}, {id:"B", text:"用發票當日的公告油價反推公升數"}, {id:"C", text:"不算了"}, {id:"D", text:"問司機"}], correctAnswer: "B", explanation: "用當期/當日油價反推最接近實際加油量。" },
+          { id: 73, category: "量化計算", question: "GWP 值 25 代表什麼意思？", options: [{id:"A", text:"重 25 公斤"}, {id:"B", text:"1 公斤該氣體的暖化能力相當於 25 公斤 CO₂"}, {id:"C", text:"使用 25 年"}, {id:"D", text:"有 25 種成分"}], correctAnswer: "B", explanation: "GWP 定義：以 CO₂ 為基準 (1) 的相對暖化潛勢。" },
+          { id: 74, category: "量化計算", question: "計算類別 4 (購買商品) 的排放，通常需要供應商提供？", options: [{id:"A", text:"產品碳足跡 (PCF) 數據"}, {id:"B", text:"統一編號"}, {id:"C", text:"老闆簽名"}, {id:"D", text:"發票金額"}], correctAnswer: "A", explanation: "供應商提供的產品碳足跡係數是計算類別 4 最直接的依據。" },
+          { id: 75, category: "量化計算", question: "量化計算的最後一步是？", options: [{id:"A", text:"加總所有氣體的 CO₂e 得到總排放量"}, {id:"B", text:"把數據藏起來"}, {id:"C", text:"隨便填"}, {id:"D", text:"只計算 CO₂"}], correctAnswer: "A", explanation: "將各溫室氣體換算為 CO₂e 後加總，即為組織總碳排。" },
+
+          // --- Module 4: 內部查證 ---
+          { id: 76, category: "內部查證", question: "內部查證的主要目的不包括下列何者？", options: [{id:"A", text:"確保數據準確完整"}, {id:"B", text:"為外稽做準備"}, {id:"C", text:"找出同事麻煩並懲處"}, {id:"D", text:"提升可信度"}], correctAnswer: "C", explanation: "查證是為了持續改善與確保品質，非以懲處為目的。" },
+          { id: 77, category: "內部查證", question: "查證過程中的「三角驗證」(Triangulation) 是指？", options: [{id:"A", text:"檢查三個廠區"}, {id:"B", text:"利用三種不同來源的數據交叉比對"}, {id:"C", text:"三人查證"}, {id:"D", text:"檢查三角形設備"}], correctAnswer: "B", explanation: "透過多重來源比對，可有效發現數據錯誤。" },
+          { id: 78, category: "內部查證", question: "依據恒耀程序，若內部查證發現「不符合事項」，下一步應？", options: [{id:"A", text:"開立矯正措施處理單 (CAR)"}, {id:"B", text:"假裝沒看到"}, {id:"C", text:"幫忙改數據"}, {id:"D", text:"明年再說"}], correctAnswer: "A", explanation: "必須正式記錄並追蹤改善成效。" },
+          { id: 79, category: "內部查證", question: "關於「實質性門檻」設定為 5%，意指？", options: [{id:"A", text:"超過 5% 才盤查"}, {id:"B", text:"累積誤差若超過 5% 視為實質不符合"}, {id:"C", text:"數據可有 5% 隨意誤差"}, {id:"D", text:"只查 5% 資料"}], correctAnswer: "B", explanation: "總誤差不得超過此門檻。" },
+          { id: 80, category: "內部查證", question: "在抽樣計畫中，查證員應優先抽查哪些項目？", options: [{id:"A", text:"排放量大且風險高的項目"}, {id:"B", text:"容易查的"}, {id:"C", text:"排放量最小的"}, {id:"D", text:"隨機亂選"}], correctAnswer: "A", explanation: "採「風險導向」抽樣，應關注影響最大的項目。" },
+          { id: 81, category: "內部查證", question: "若查證員發現某個滅火器過期未更換，這在溫室氣體查證中屬於？", options: [{id:"A", text:"嚴重不符合"}, {id:"B", text:"屬安衛缺失，與 GHG 數據無直接關聯"}, {id:"C", text:"必須計算洩漏"}, {id:"D", text:"類別 2 缺失"}], correctAnswer: "B", explanation: "GHG 查證關注「排放量數據」，過期未換若無洩漏則不影響數據。" },
+          { id: 82, category: "內部查證", question: "查證員詢問數據來源，受查者回答「我猜的」，違反了？", options: [{id:"A", text:"透明度與準確度"}, {id:"B", text:"相關性"}, {id:"C", text:"一致性"}, {id:"D", text:"完整性"}], correctAnswer: "A", explanation: "數據必須有憑有據，「猜測」缺乏透明度且不準確。" },
+          { id: 83, category: "內部查證", question: "內部查證員是否可以查證自己所屬部門的數據？", options: [{id:"A", text:"可以"}, {id:"B", text:"不可以，違反獨立性"}, {id:"C", text:"沒規定"}, {id:"D", text:"只有主管可以"}], correctAnswer: "B", explanation: "應避免利益衝突，維持獨立性。" },
+          { id: 84, category: "內部查證", question: "查證結束後產出的文件是？", options: [{id:"A", text:"盤查報告書"}, {id:"B", text:"內部查證報告"}, {id:"C", text:"發票"}, {id:"D", text:"採購單"}], correctAnswer: "B", explanation: "查證的產出是查證報告。" },
+          { id: 85, category: "內部查證", question: "外部查證（如 BSI, SGS）通常依據哪個標準？", options: [{id:"A", text:"ISO 14064-1"}, {id:"B", text:"ISO 14064-3"}, {id:"C", text:"ISO 9001"}, {id:"D", text:"ISO 50001"}], correctAnswer: "B", explanation: "ISO 14064-3 是查證指引。" },
+          { id: 86, category: "內部查證", question: "查證中的「文件審查」階段主要在做什麼？", options: [{id:"A", text:"看現場"}, {id:"B", text:"審查報告書與程序書，規劃查證計畫"}, {id:"C", text:"吃飯"}, {id:"D", text:"開缺失"}], correctAnswer: "B", explanation: "確認文件架構是否符合標準。" },
+          { id: 87, category: "內部查證", question: "若發現「電力係數引用年份錯誤」，屬於哪種類型的不符合？", options: [{id:"A", text:"重大不符合"}, {id:"B", text:"觀察事項"}, {id:"C", text:"改善機會"}, {id:"D", text:"沒關係"}], correctAnswer: "A", explanation: "係數錯誤會直接導致排放量計算錯誤，屬實質性缺失。" },
+          { id: 88, category: "內部查證", question: "查證員在現場發現一台新買的堆高機未列入清冊，違反了？", options: [{id:"A", text:"完整性"}, {id:"B", text:"一致性"}, {id:"C", text:"透明度"}, {id:"D", text:"相關性"}], correctAnswer: "A", explanation: "應盤查而未盤查，屬完整性缺失。" },
+          { id: 89, category: "內部查證", question: "下列何者是良好的內部查證證據？", options: [{id:"A", text:"發票影本"}, {id:"B", text:"口頭保證"}, {id:"C", text:"去年數據"}, {id:"D", text:"手寫便條"}], correctAnswer: "A", explanation: "客觀、可追溯的憑證是最佳證據。" },
+          { id: 90, category: "內部查證", question: "查證員應具備什麼資格？", options: [{id:"A", text:"只要是員工"}, {id:"B", text:"經訓練並具備足夠知識與技巧"}, {id:"C", text:"英文好"}, {id:"D", text:"會計師"}], correctAnswer: "B", explanation: "需具備專業能力。" },
+          { id: 91, category: "內部查證", question: "當查證員對數據有疑問時，應該？", options: [{id:"A", text:"幫忙改"}, {id:"B", text:"詢問並要求佐證資料"}, {id:"C", text:"罵人"}, {id:"D", text:"忽略"}], correctAnswer: "B", explanation: "查證是「驗證」的過程。" },
+          { id: 92, category: "內部查證", question: "「觀察事項」與「不符合事項」的差別？", options: [{id:"A", text:"不用改"}, {id:"B", text:"觀察是建議；不符合是違反標準"}, {id:"C", text:"沒差別"}, {id:"D", text:"不符合比較輕微"}], correctAnswer: "B", explanation: "不符合事項必須矯正。" },
+          { id: 93, category: "內部查證", question: "查證風險 (Verification Risk) 是指？", options: [{id:"A", text:"跌倒風險"}, {id:"B", text:"報告有錯但沒發現的風險"}, {id:"C", text:"倒閉風險"}, {id:"D", text:"天氣不好"}], correctAnswer: "B", explanation: "查證作業的核心風險。" },
+          { id: 94, category: "內部查證", question: "查證計畫書應包含？", options: [{id:"A", text:"查證目的、範圍、時程、成員"}, {id:"B", text:"午餐菜單"}, {id:"C", text:"股價"}, {id:"D", text:"旅遊計畫"}], correctAnswer: "A", explanation: "規範查證活動的細節。" },
+          { id: 95, category: "內部查證", question: "錯誤修正後，是否需要重新查證？", options: [{id:"A", text:"不需要"}, {id:"B", text:"需要，確認矯正有效性"}, {id:"C", text:"看心情"}, {id:"D", text:"明年再看"}], correctAnswer: "B", explanation: "必須確認「矯正有效」。" },
+          { id: 96, category: "內部查證", question: "不同部門對「公務車」定義不一致，違反？", options: [{id:"A", text:"一致性"}, {id:"B", text:"準確度"}, {id:"C", text:"透明度"}, {id:"D", text:"完整性"}], correctAnswer: "A", explanation: "定義應保持一致。" },
+          { id: 97, category: "內部查證", question: "查證報告書由誰核准？", options: [{id:"A", text:"查證員"}, {id:"B", text:"受查單位"}, {id:"C", text:"內部查證總召或管代"}, {id:"D", text:"警衛"}], correctAnswer: "C", explanation: "由高階管理階層或負責人核准。" },
+          { id: 98, category: "內部查證", question: "若受查單位拒絕提供資料，查證員應？", options: [{id:"A", text:"強行搜查"}, {id:"B", text:"記錄受限或開不符合"}, {id:"C", text:"算了"}, {id:"D", text:"報警"}], correctAnswer: "B", explanation: "資料受限會影響查證結論。" },
+          { id: 99, category: "內部查證", question: "內部查證頻率通常為？", options: [{id:"A", text:"每年至少一次"}, {id:"B", text:"每十年"}, {id:"C", text:"每天"}, {id:"D", text:"想到再做"}], correctAnswer: "A", explanation: "配合年度盤查週期。" },
+          { id: 100, category: "內部查證", question: "查證的最後結論通常是？", options: [{id:"A", text:"溫室氣體聲明是否合理保證"}, {id:"B", text:"頒獎"}, {id:"C", text:"批評"}, {id:"D", text:"吃飯"}], correctAnswer: "A", explanation: "對報告書品質的最終擔保。" },
+
+          // --- Module 5: 數據品質 ---
+          { id: 101, category: "數據品質", question: "為了確保數據品質，量測設備（如電表）應該？", options: [{id:"A", text:"能顯示數字就好"}, {id:"B", text:"定期校正並保留紀錄"}, {id:"C", text:"每年換新"}, {id:"D", text:"用目測"}], correctAnswer: "B", explanation: "定期校正是確保儀器準確度的基礎。" },
+          { id: 102, category: "數據品質", question: "數據的「不確定性」來源主要分為？", options: [{id:"A", text:"數字與文字"}, {id:"B", text:"模型不確定性與參數不確定性"}, {id:"C", text:"晴天與雨天"}, {id:"D", text:"內部與外部"}], correctAnswer: "B", explanation: "包含活動數據與排放係數的不確定性。" },
+          { id: 103, category: "數據品質", question: "下列何者是「可追溯性」的最佳展現？", options: [{id:"A", text:"寫在便利貼"}, {id:"B", text:"電子檔亂存"}, {id:"C", text:"能從匯總數據回溯到原始憑證"}, {id:"D", text:"口頭承諾"}], correctAnswer: "C", explanation: "數據品質管理的黃金標準。" },
+          { id: 104, category: "數據品質", question: "若電費單遺失，較佳的補救方式？", options: [{id:"A", text:"填 0"}, {id:"B", text:"依同期平均合理推估並註明"}, {id:"C", text:"隨便填"}, {id:"D", text:"刪除電號"}], correctAnswer: "B", explanation: "數據遺失需採用保守且合理的推估方法。" },
+          { id: 105, category: "數據品質", question: "溫室氣體盤查資料建議至少保存多久？", options: [{id:"A", text:"1 年"}, {id:"B", text:"7 年以上"}, {id:"C", text:"盤查完就丟"}, {id:"D", text:"永久"}], correctAnswer: "B", explanation: "通常建議 7 年以上以備查。" },
+          { id: 106, category: "數據品質", question: "下列何者屬於「人為錯誤」？", options: [{id:"A", text:"電表誤差"}, {id:"B", text:"手誤輸入錯誤 (Typo)"}, {id:"C", text:"係數不確定性"}, {id:"D", text:"科學限制"}], correctAnswer: "B", explanation: "輸入錯誤是常見的人為錯誤。" },
+          { id: 107, category: "數據品質", question: "避免數據轉錄錯誤的措施？", options: [{id:"A", text:"紙本手寫"}, {id:"B", text:"數位化系統或雙人覆核"}, {id:"C", text:"工讀生負責"}, {id:"D", text:"拒絕盤查"}], correctAnswer: "B", explanation: "防呆與複核是有效手段。" },
+          { id: 108, category: "數據品質", question: "數據品質評估通常分為？", options: [{id:"A", text:"分級 (如 A-D 或 1-4)"}, {id:"B", text:"好壞"}, {id:"C", text:"高低"}, {id:"D", text:"通過失敗"}], correctAnswer: "A", explanation: "通常使用分級評價。" },
+          { id: 109, category: "數據品質", question: "下列哪種情況會降低數據的「代表性」？", options: [{id:"A", text:"使用當年度係數"}, {id:"B", text:"使用 10 年前的外國係數"}, {id:"C", text:"使用校正電表"}, {id:"D", text:"完整收集數據"}], correctAnswer: "B", explanation: "地域與時間差異過大，降低代表性。" },
+          { id: 110, category: "數據品質", question: "當活動數據來自「供應商提供」，應如何確保品質？", options: [{id:"A", text:"完全信任"}, {id:"B", text:"要求提供磅單或證明並定期稽核"}, {id:"C", text:"目測估算"}, {id:"D", text:"不需記錄"}], correctAnswer: "B", explanation: "索取佐證文件是關鍵。" },
+          { id: 111, category: "數據品質", question: "數據管理程序書 (SOP) 應包含？", options: [{id:"A", text:"收集流程、權責、計算、保存"}, {id:"B", text:"旅遊地點"}, {id:"C", text:"午餐流程"}, {id:"D", text:"簽名"}], correctAnswer: "A", explanation: "規範數據處理全生命週期。" },
+          { id: 112, category: "數據品質", question: "「準確度」與「精密度」的差異？", options: [{id:"A", text:"一樣"}, {id:"B", text:"準確是接近真實；精密是一致性"}, {id:"C", text:"準確重要"}, {id:"D", text:"精密重要"}], correctAnswer: "B", explanation: "盤查追求的是準確度。" },
+          { id: 113, category: "數據品質", question: "使用 Excel 計算的常見風險？", options: [{id:"A", text:"中毒"}, {id:"B", text:"公式連結錯誤或被覆蓋"}, {id:"C", text:"螢幕太小"}, {id:"D", text:"太貴"}], correctAnswer: "B", explanation: "人為操作風險極高。" },
+          { id: 114, category: "數據品質", question: "排放係數優先順序？", options: [{id:"A", text:"國際 > 國家"}, {id:"B", text:"特定係數 > 國家 > 國際"}, {id:"C", text:"哪個低用哪個"}, {id:"D", text:"隨便選"}], correctAnswer: "B", explanation: "越接近現場狀況越準確。" },
+          { id: 115, category: "數據品質", question: "數據品質管理計畫何時建立？", options: [{id:"A", text:"盤查開始前"}, {id:"B", text:"被稽核後"}, {id:"C", text:"不用"}, {id:"D", text:"退休前"}], correctAnswer: "A", explanation: "應在規劃階段建立。" },
+          { id: 116, category: "數據品質", question: "智慧電表自動傳輸可降低什麼風險？", options: [{id:"A", text:"抄表與轉錄錯誤"}, {id:"B", text:"電價上漲"}, {id:"C", text:"停電"}, {id:"D", text:"電表壞掉"}], correctAnswer: "A", explanation: "消除人工環節。" },
+          { id: 117, category: "數據品質", question: "對於高度不確定性的數據，應該？", options: [{id:"A", text:"放棄計算"}, {id:"B", text:"保守推估並揭露不確定性"}, {id:"C", text:"假裝準確"}, {id:"D", text:"用 0 代替"}], correctAnswer: "B", explanation: "重點是保守與揭露。" },
+          { id: 118, category: "數據品質", question: "數據的「完整性」是指？", options: [{id:"A", text:"報告很長"}, {id:"B", text:"涵蓋所有排放源無遺漏"}, {id:"C", text:"整數"}, {id:"D", text:"包含員工"}], correctAnswer: "B", explanation: "不遺漏任何應盤查項目。" },
+          { id: 119, category: "數據品質", question: "定期「內部稽核」屬於數據品質管理的哪一環？", options: [{id:"A", text:"QA/QC"}, {id:"B", text:"浪費時間"}, {id:"C", text:"公關"}, {id:"D", text:"訓練"}], correctAnswer: "A", explanation: "確認系統有效性的過程。" },
+          { id: 120, category: "數據品質", question: "下列哪種文件不適合作為佐證？", options: [{id:"A", text:"簽核發票"}, {id:"B", text:"蓋章磅單"}, {id:"C", text:"未簽核的手寫筆記"}, {id:"D", text:"電子帳單"}], correctAnswer: "C", explanation: "非正式紀錄證據力薄弱。" },
+          { id: 121, category: "數據品質", question: "若排放係數資料庫更新，組織應該？", options: [{id:"A", text:"視而不見"}, {id:"B", text:"評估並更新引用"}, {id:"C", text:"堅持用舊的"}, {id:"D", text:"隨機選"}], correctAnswer: "B", explanation: "保持係數時效性。" },
+          { id: 122, category: "數據品質", question: "「敏感度分析」可用於？", options: [{id:"A", text:"測試脾氣"}, {id:"B", text:"評估變數影響力，識別關鍵控制點"}, {id:"C", text:"測溫"}, {id:"D", text:"檢查儀器"}], correctAnswer: "B", explanation: "鎖定管理重點。" },
+          { id: 123, category: "數據品質", question: "數據備份的重要性？", options: [{id:"A", text:"防止遺失，確保營運持續"}, {id:"B", text:"佔空間"}, {id:"C", text:"沒用"}, {id:"D", text:"增加工作"}], correctAnswer: "A", explanation: "防止災難導致資料滅失。" },
+          { id: 124, category: "數據品質", question: "對於類別 1，哪種量化方法準確度通常最高？", options: [{id:"A", text:"連續排放監測 (CEMS)"}, {id:"B", text:"定期採樣"}, {id:"C", text:"排放係數法"}, {id:"D", text:"質量平衡"}], correctAnswer: "A", explanation: "CEMS 可即時量測。" },
+          { id: 125, category: "數據品質", question: "盤查報告書為何需要「管理階層審查」？", options: [{id:"A", text:"簽名練字"}, {id:"B", text:"確保符合策略與展現承諾"}, {id:"C", text:"形式"}, {id:"D", text:"拖延時間"}], correctAnswer: "B", explanation: "確保資源投入與數據權威性。" }
+        ];
+
+        // --- Component: Radar Chart (SVG) ---
+        const RadarChart = ({ scores }) => {
+            const categories = Object.keys(scores);
+            const values = Object.values(scores);
+            const numVars = categories.length;
+            const radius = 100;
+            const centerX = 150;
+            const centerY = 130;
+            const angleSlice = (Math.PI * 2) / numVars;
+
+            const getCoords = (value, index) => {
+                const r = (value / 100) * radius;
+                const x = centerX + r * Math.cos(angleSlice * index - Math.PI / 2);
+                const y = centerY + r * Math.sin(angleSlice * index - Math.PI / 2);
+                return `${x},${y}`;
+            };
+
+            const points = values.map((val, i) => getCoords(val, i)).join(' ');
+            const levels = [20, 40, 60, 80, 100];
+            const labels = categories.map((cat, i) => {
+                const coord = getCoords(120, i); 
+                const [x, y] = coord.split(',');
+                return { x, y, text: cat };
+            });
+
+            return (
+                <div className="flex justify-center items-center py-6">
+                    <svg width="320" height="280" viewBox="0 0 300 260">
+                        {levels.map((level, lvlIdx) => {
+                            const levelPoints = categories.map((_, i) => getCoords(level, i)).join(' ');
+                            return <polygon key={lvlIdx} points={levelPoints} fill="none" stroke="#e2e8f0" strokeWidth="1" strokeDasharray="4 4" />;
+                        })}
+                        {categories.map((_, i) => {
+                            const endPoint = getCoords(100, i);
+                            const [x2, y2] = endPoint.split(',');
+                            return <line key={i} x1={centerX} y1={centerY} x2={x2} y2={y2} stroke="#cbd5e1" strokeWidth="1" />;
+                        })}
+                        <polygon points={points} fill="rgba(16, 185, 129, 0.2)" stroke="#10b981" strokeWidth="2" />
+                        {values.map((val, i) => {
+                            const coord = getCoords(val, i);
+                            const [cx, cy] = coord.split(',');
+                            return <circle key={i} cx={cx} cy={cy} r="4" fill="#047857" />;
+                        })}
+                        {labels.map((label, i) => (
+                            <text key={i} x={label.x} y={label.y} textAnchor="middle" dominantBaseline="middle" fontSize="11" fill="#475569" className="font-bold">
+                                {label.text}
+                            </text>
+                        ))}
+                    </svg>
+                </div>
+            );
+        };
+
+        // --- Main App Components ---
+
+        const Navbar = ({ activeTab, setActiveTab }) => (
+            <nav className="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex items-center justify-between h-16">
+                        <div className="flex items-center gap-2">
+                            <Icon name="award" size={32} className="text-emerald-400" />
+                            <div className="flex flex-col">
+                                <span className="font-bold text-xl tracking-tight">Boltun Academy</span>
+                                <span className="text-xs text-slate-400 font-light tracking-widest">ISO 14064-1 培訓中心</span>
+                            </div>
+                        </div>
+                        <div className="hidden md:flex space-x-4">
+                            {[
+                                { id: 'dashboard', label: '首頁總覽', icon: 'layout-dashboard' },
+                                { id: 'syllabus', label: '課程地圖', icon: 'book-open' },
+                                { id: 'quiz', label: '模擬測驗', icon: 'file-question' },
+                                { id: 'analytics', label: '能力分析', icon: 'bar-chart-2' }
+                            ].map((item) => (
+                                <button
+                                    key={item.id}
+                                    onClick={() => setActiveTab(item.id)}
+                                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                                        activeTab === item.id 
+                                        ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/30' 
+                                        : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                                    }`}
+                                >
+                                    <Icon name={item.icon} size={16} />
+                                    {item.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        );
+
+        const Dashboard = ({ setActiveTab }) => (
+            <div className="max-w-7xl mx-auto px-4 py-10 animate-fade-in">
+                <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-100">
+                    <div className="bg-gradient-to-r from-slate-900 to-slate-800 p-10 text-white relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-4 opacity-10">
+                            <Icon name="globe" size={200} />
+                        </div>
+                        <div className="relative z-10">
+                            <h1 className="text-4xl font-bold mb-4">歡迎來到恒耀 ISO 14064-1 培訓學院</h1>
+                            <p className="text-lg text-slate-300 mb-8 max-w-2xl leading-relaxed">
+                                本平台專為 Boltun 同仁設計，旨在協助各部門掌握溫室氣體盤查核心技能。
+                                從邊界設定到內部查證，透過模組化課程與實戰測驗，共同達成企業淨零目標。
+                            </p>
+                            <button 
+                                onClick={() => setActiveTab('syllabus')}
+                                className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-8 rounded-full transition-all shadow-lg hover:shadow-emerald-500/30 flex items-center gap-2"
+                            >
+                                開始學習旅程 <Icon name="arrow-right" size={20} />
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-100">
+                        <div className="p-8 hover:bg-slate-50 transition-colors">
+                            <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center mb-4">
+                                <Icon name="book-open" size={24} />
+                            </div>
+                            <h3 className="text-xl font-bold text-slate-800 mb-2">職能導向課程</h3>
+                            <p className="text-slate-600 text-sm leading-relaxed">
+                                針對總務、生管、環安衛等不同職能設計的專屬教材，結合 2024 年盤查報告書實例。
+                            </p>
+                        </div>
+                        <div className="p-8 hover:bg-slate-50 transition-colors">
+                            <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center mb-4">
+                                <Icon name="file-check" size={24} />
+                            </div>
+                            <h3 className="text-xl font-bold text-slate-800 mb-2">情境模擬題庫</h3>
+                            <p className="text-slate-600 text-sm leading-relaxed">
+                                收錄 100+ 題實戰考題（含主任查證員解析），涵蓋冷媒逸散、電力係數引用等高風險錯誤。
+                            </p>
+                        </div>
+                        <div className="p-8 hover:bg-slate-50 transition-colors">
+                            <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center mb-4">
+                                <Icon name="pie-chart" size={24} />
+                            </div>
+                            <h3 className="text-xl font-bold text-slate-800 mb-2">能力雷達分析</h3>
+                            <p className="text-slate-600 text-sm leading-relaxed">
+                                即時生成個人能力雷達圖，精準分析「邊界、鑑別、量化、查證、數據」五大維度強弱項。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const Syllabus = () => {
+            const [expandedId, setExpandedId] = useState("1-1");
+
+            return (
+                <div className="max-w-5xl mx-auto px-4 py-10 animate-fade-in">
+                    <div className="text-center mb-10">
+                        <h2 className="text-3xl font-bold text-slate-800 mb-2">課程地圖 Syllabus</h2>
+                        <p className="text-slate-500">循序漸進，從基礎觀念到查證實務的完整學習路徑</p>
+                    </div>
+
+                    <div className="space-y-8">
+                        {syllabusData.map((module, idx) => (
+                            <div key={idx} className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                                <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                                    <div>
+                                        <span className={`text-xs font-bold px-2 py-1 rounded uppercase tracking-wider ${
+                                            idx === 0 ? 'bg-blue-100 text-blue-700' : 
+                                            idx === 1 ? 'bg-emerald-100 text-emerald-700' : 
+                                            'bg-purple-100 text-purple-700'
+                                        }`}>
+                                            {module.level}
+                                        </span>
+                                        <h3 className="text-lg font-bold text-slate-800 mt-2">{module.title}</h3>
+                                    </div>
+                                    <div className="text-right hidden sm:block">
+                                        <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Target Audience</p>
+                                        <p className="text-sm text-slate-700">{module.target}</p>
+                                    </div>
+                                </div>
+                                
+                                <div className="divide-y divide-slate-100">
+                                    {module.units.map((unit) => (
+                                        <div key={unit.id} className="group">
+                                            <button 
+                                                onClick={() => setExpandedId(expandedId === unit.id ? null : unit.id)}
+                                                className="w-full text-left px-6 py-4 flex items-center justify-between hover:bg-slate-50 transition-colors focus:outline-none"
+                                            >
+                                                <div className="flex items-center gap-4">
+                                                    <span className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold group-hover:bg-slate-200 transition-colors">
+                                                        {unit.id}
+                                                    </span>
+                                                    <span className="font-bold text-slate-700 group-hover:text-slate-900">{unit.title}</span>
+                                                </div>
+                                                <Icon 
+                                                    name={expandedId === unit.id ? "chevron-up" : "chevron-down"} 
+                                                    size={18} 
+                                                    className="text-slate-400" 
+                                                />
+                                            </button>
+                                            
+                                            {expandedId === unit.id && (
+                                                <div className="px-6 pb-6 pl-16 animate-fade-in">
+                                                    <p className="text-slate-600 mb-4 leading-relaxed">{unit.content}</p>
+                                                    <div className="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-r-lg">
+                                                        <div className="flex items-center gap-2 mb-1 text-amber-700 font-bold text-sm">
+                                                            <Icon name="briefcase" size={16} />
+                                                            Boltun 實務現場
+                                                        </div>
+                                                        <p className="text-amber-800 text-sm">
+                                                            {unit.boltunContext}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const Quiz = ({ onComplete, userInfo, setUserInfo }) => {
+            const [questions, setQuestions] = useState([]);
+            const [currentQ, setCurrentQ] = useState(0);
+            const [selected, setSelected] = useState(null);
+            const [submitted, setSubmitted] = useState(false);
+            const [score, setScore] = useState(0);
+            const [history, setHistory] = useState([]);
+            const [showResult, setShowResult] = useState(false);
+            
+            // Check if user is registered to start quiz
+            const isUserRegistered = userInfo.name && userInfo.department;
+
+            useEffect(() => {
+                if (isUserRegistered && questions.length === 0) {
+                    const bank = [...quizData];
+                    const shuffled = bank.sort(() => 0.5 - Math.random());
+                    const selectedQuestions = shuffled.slice(0, 20);
+                    setQuestions(selectedQuestions);
+                }
+            }, [isUserRegistered]);
+
+            // Form to collect user info before starting
+            if (!isUserRegistered) {
+                return (
+                    <div className="max-w-xl mx-auto px-4 py-16 animate-fade-in">
+                        <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8 md:p-10">
+                            <div className="text-center mb-8">
+                                <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <Icon name="user" size={32} />
+                                </div>
+                                <h2 className="text-2xl font-bold text-slate-800">學員資料登錄</h2>
+                                <p className="text-slate-500 mt-2">請輸入您的基本資料以開始測驗</p>
+                            </div>
+                            
+                            <form 
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    const formData = new FormData(e.target);
+                                    setUserInfo({
+                                        name: formData.get('name'),
+                                        department: formData.get('department')
+                                    });
+                                }}
+                                className="space-y-6"
+                            >
+                                <div>
+                                    <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-1">姓名</label>
+                                    <input 
+                                        type="text" 
+                                        name="name" 
+                                        required 
+                                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+                                        placeholder="請輸入真實姓名"
+                                    />
+                                </div>
+                                <div>
+                                    <label htmlFor="department" className="block text-sm font-medium text-slate-700 mb-1">部門</label>
+                                    <div className="relative">
+                                        <select 
+                                            name="department" 
+                                            required 
+                                            className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none appearance-none bg-white transition-all"
+                                        >
+                                            <option value="">請選擇部門...</option>
+                                            {departments.map(dept => (
+                                                <option key={dept} value={dept}>{dept}</option>
+                                            ))}
+                                        </select>
+                                        <Icon name="chevron-down" size={16} className="absolute right-3 top-3 text-slate-400 pointer-events-none" />
+                                    </div>
+                                </div>
+                                <button 
+                                    type="submit" 
+                                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg shadow-lg hover:shadow-emerald-500/30 transition-all flex items-center justify-center gap-2"
+                                >
+                                    開始測驗 <Icon name="arrow-right" size={18} />
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (questions.length === 0) {
+                return (
+                    <div className="max-w-3xl mx-auto px-4 py-16 text-center animate-fade-in">
+                        <div className="flex justify-center items-center gap-3 text-slate-500">
+                            <Icon name="loader-2" size={32} className="animate-spin text-emerald-500" />
+                            <span className="text-xl font-bold">正在隨機抽選考題...</span>
+                        </div>
+                    </div>
+                );
+            }
+
+            const question = questions[currentQ];
+
+            const handleOptionClick = (optId) => {
+                if (!submitted) setSelected(optId);
+            };
+
+            const handleSubmit = () => {
+                setSubmitted(true);
+                const isCorrect = selected === question.correctAnswer;
+                if (isCorrect) setScore(score + 5); 
+                
+                setHistory([...history, { 
+                    id: question.id,
+                    question: question.question,
+                    category: question.category,
+                    userAnswer: selected,
+                    correctAnswer: question.correctAnswer,
+                    isCorrect 
+                }]);
+            };
+
+            const handleNext = () => {
+                if (currentQ < questions.length - 1) {
+                    setCurrentQ(currentQ + 1);
+                    setSelected(null);
+                    setSubmitted(false);
+                } else {
+                    setShowResult(true);
+                    onComplete(history, score);
+                }
+            };
+
+            if (showResult) {
+                return (
+                    <div className="max-w-2xl mx-auto px-4 py-16 text-center animate-fade-in">
+                        <div className="bg-white rounded-3xl shadow-xl p-12 border border-slate-100">
+                            <div className="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6 text-emerald-600">
+                                <Icon name="trophy" size={48} />
+                            </div>
+                            <h2 className="text-3xl font-bold text-slate-800 mb-2">測驗完成！</h2>
+                            <p className="text-slate-500 mb-8">
+                                {userInfo.department} {userInfo.name}，您已完成本階段 20 題隨機模擬測驗。
+                            </p>
+                            
+                            <div className="mb-10">
+                                <span className="text-6xl font-black text-slate-900">{score}</span>
+                                <span className="text-2xl text-slate-400 font-medium"> / 100</span>
+                            </div>
+
+                            <button 
+                                onClick={() => onComplete(history, score)}
+                                className="bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 px-10 rounded-xl transition-all shadow-lg w-full sm:w-auto"
+                            >
+                                查看能力雷達圖
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="max-w-3xl mx-auto px-4 py-10 animate-fade-in">
+                    <div className="mb-8 flex justify-between items-center">
+                        <div className="text-sm font-medium text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200">
+                            考生：{userInfo.name} ({userInfo.department})
+                        </div>
+                    </div>
+                    
+                    <div className="mb-8">
+                        <div className="flex justify-between text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+                            <span>Question {currentQ + 1} of {questions.length}</span>
+                            <span>Progress</span>
+                        </div>
+                        <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div className="h-full bg-emerald-500 transition-all duration-500 ease-out" style={{ width: `${((currentQ + 1) / questions.length) * 100}%` }}></div>
+                        </div>
+                    </div>
+
+                    <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+                        <div className="p-8 md:p-10">
+                            <span className="inline-block px-3 py-1 bg-slate-100 text-slate-600 rounded text-xs font-bold mb-6 uppercase tracking-wider">
+                                {question.category}
+                            </span>
+                            <h3 className="text-2xl font-bold text-slate-800 mb-8 leading-snug">
+                                {question.question}
+                            </h3>
+
+                            <div className="space-y-3">
+                                {question.options.map(opt => (
+                                    <button
+                                        key={opt.id}
+                                        onClick={() => handleOptionClick(opt.id)}
+                                        disabled={submitted}
+                                        className={`w-full text-left p-5 rounded-xl border-2 transition-all flex items-center gap-4 group ${
+                                            submitted 
+                                                ? (opt.id === question.correctAnswer 
+                                                    ? 'border-emerald-500 bg-emerald-50' 
+                                                    : opt.id === selected 
+                                                        ? 'border-red-500 bg-red-50' 
+                                                        : 'border-slate-100 opacity-50')
+                                                : (selected === opt.id 
+                                                    ? 'border-blue-500 bg-blue-50 shadow-md' 
+                                                    : 'border-slate-100 hover:border-blue-200 hover:bg-slate-50')
+                                        }`}
+                                    >
+                                        <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${
+                                            submitted
+                                                ? (opt.id === question.correctAnswer ? 'bg-emerald-500 text-white' : opt.id === selected ? 'bg-red-500 text-white' : 'bg-slate-200 text-slate-500')
+                                                : (selected === opt.id ? 'bg-blue-500 text-white' : 'bg-slate-200 text-slate-500 group-hover:bg-blue-200 group-hover:text-blue-700')
+                                        }`}>
+                                            {opt.id}
+                                        </span>
+                                        <span className={`font-medium ${submitted && opt.id === question.correctAnswer ? 'text-emerald-800' : 'text-slate-700'}`}>
+                                            {opt.text}
+                                        </span>
+                                        {submitted && opt.id === question.correctAnswer && (
+                                            <Icon name="check-circle" size={20} className="text-emerald-500 ml-auto" />
+                                        )}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {submitted && (
+                            <div className="bg-slate-50 p-8 border-t border-slate-200 animate-fade-in">
+                                <div className="flex items-start gap-4">
+                                    <div className={`p-2 rounded-lg ${selected === question.correctAnswer ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}`}>
+                                        <Icon name={selected === question.correctAnswer ? "check" : "x"} size={24} />
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-slate-800 mb-2 flex items-center gap-2">
+                                            主任查證員解析
+                                            <span className="text-xs font-normal text-slate-400 border border-slate-200 px-2 py-0.5 rounded-full">Lead Verifier Note</span>
+                                        </h4>
+                                        <p className="text-slate-600 leading-relaxed text-sm">
+                                            {question.explanation}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="mt-6 flex justify-end">
+                                    <button onClick={handleNext} className="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-6 rounded-lg transition-colors flex items-center gap-2">
+                                        {currentQ < questions.length - 1 ? '下一題' : '查看結果'} 
+                                        <Icon name="arrow-right" size={16} />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {!submitted && (
+                            <div className="p-6 bg-slate-50 border-t border-slate-200 flex justify-end">
+                                <button 
+                                    onClick={handleSubmit}
+                                    disabled={!selected}
+                                    className={`font-bold py-3 px-8 rounded-lg transition-all ${selected ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/30' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}`}
+                                >
+                                    提交答案
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const Analytics = ({ quizHistory, totalScore, userInfo }) => {
+            const [scores, setScores] = useState({
+                "邊界設定": 50, "鑑別力": 50, "量化計算": 50, "內部查證": 50, "數據品質": 50
+            });
+
+            useEffect(() => {
+                if (quizHistory && quizHistory.length > 0) {
+                    const newScores = { ...scores };
+                    const categoryMap = {
+                        "邊界設定": "邊界設定", "排放源鑑別": "鑑別力", "量化計算": "量化計算",
+                        "內部查證": "內部查證", "數據品質": "數據品質"
+                    };
+                    const catStats = {};
+                    Object.values(categoryMap).forEach(cat => catStats[cat] = { total: 0, correct: 0 });
+
+                    quizHistory.forEach(h => {
+                        const cat = categoryMap[h.category];
+                        if(cat) {
+                            catStats[cat].total += 1;
+                            if (h.isCorrect) catStats[cat].correct += 1;
+                        }
+                    });
+
+                    Object.keys(catStats).forEach(cat => {
+                        if (catStats[cat].total > 0) {
+                            newScores[cat] = Math.round((catStats[cat].correct / catStats[cat].total) * 100);
+                        } else {
+                            newScores[cat] = 50; 
+                        }
+                    });
+                    setScores(newScores);
+                }
+            }, [quizHistory]);
+
+            const handleDownloadCSV = () => {
+                // Check if history is valid
+                if (!quizHistory || quizHistory.length === 0) return;
+
+                let csvContent = "\uFEFF"; // Add BOM for Excel UTF-8 support
+                // Updated CSV Header: Added Name and Department
+                csvContent += "測驗日期,姓名,部門,總分,題目ID,類別,題目內容,您的答案,正確答案,結果\n";
+                const dateStr = new Date().toLocaleString();
+                
+                quizHistory.forEach(item => {
+                    const safeQuestion = `"${item.question.replace(/"/g, '""')}"`; // Escape quotes
+                    const resultStr = item.isCorrect ? "正確" : "錯誤";
+                    // Updated Row: Added userInfo.name and userInfo.department
+                    csvContent += `${dateStr},${userInfo.name},${userInfo.department},${totalScore},${item.id},${item.category},${safeQuestion},${item.userAnswer},${item.correctAnswer},${resultStr}\n`;
+                });
+
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.setAttribute("href", url);
+                // Updated Filename: Include user name
+                link.setAttribute("download", `Boltun_ISO14064_Quiz_Result_${userInfo.name}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+
+            const hasData = quizHistory && quizHistory.length > 0;
+
+            return (
+                <div className="max-w-6xl mx-auto px-4 py-10 animate-fade-in">
+                    <div className="mb-10">
+                        <h2 className="text-3xl font-bold text-slate-800 mb-2">學習成效分析 Analytics</h2>
+                        <p className="text-slate-500">基於模擬測驗結果的個人化能力雷達圖</p>
+                    </div>
+
+                    {!hasData ? (
+                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-8 text-center mb-8">
+                            <Icon name="alert-circle" size={48} className="mx-auto text-amber-500 mb-4" />
+                            <h3 className="text-xl font-bold text-amber-800 mb-2">尚未進行測驗</h3>
+                            <p className="text-amber-700">請先完成「模擬測驗」以生成能力分析報告與下載結果。</p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center min-h-[400px]">
+                                <h3 className="font-bold text-slate-700 mb-6 flex items-center gap-2">
+                                    <Icon name="target" size={20} className="text-emerald-500" />
+                                    ISO 14064-1 核心能力分布
+                                </h3>
+                                <RadarChart scores={scores} />
+                                <p className="text-xs text-slate-400 mt-6">* 數據基於最近一次測驗結果即時運算</p>
+                            </div>
+
+                            <div className="space-y-6">
+                                <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                                    <div className="flex justify-between items-start mb-6">
+                                        <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
+                                            <Icon name="bar-chart-2" size={20} className="text-blue-500" />
+                                            詳細能力指標
+                                        </h3>
+                                        <div className="text-right">
+                                            <div className="text-sm font-bold text-slate-700">{userInfo.name}</div>
+                                            <div className="text-xs text-slate-500">{userInfo.department}</div>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-4">
+                                        {Object.entries(scores).map(([key, val]) => (
+                                            <div key={key}>
+                                                <div className="flex justify-between text-sm font-medium mb-1">
+                                                    <span className="text-slate-600">{key}</span>
+                                                    <span className={val >= 80 ? "text-emerald-600" : val >= 60 ? "text-blue-600" : "text-amber-600"}>
+                                                        {val >= 80 ? "精通" : val >= 60 ? "熟練" : "待加強"} ({val})
+                                                    </span>
+                                                </div>
+                                                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                                                    <div className={`h-full rounded-full ${val >= 80 ? "bg-emerald-500" : val >= 60 ? "bg-blue-500" : "bg-amber-500"}`} style={{ width: `${val}%` }}></div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="bg-gradient-to-br from-slate-800 to-slate-900 p-6 rounded-2xl text-white shadow-lg">
+                                    <div className="flex items-start gap-4">
+                                        <div className="p-3 bg-white/10 rounded-lg">
+                                            <Icon name="lightbulb" size={24} className="text-yellow-400" />
+                                        </div>
+                                        <div>
+                                            <h4 className="font-bold text-lg mb-2">主任查證員建議</h4>
+                                            <p className="text-slate-300 text-sm leading-relaxed mb-4">
+                                                根據您的分析結果，建議您加強 <span className="text-white font-bold underline decoration-yellow-400">內部查證</span> 與 <span className="text-white font-bold underline decoration-yellow-400">數據品質</span> 模組的學習。請特別留意「活動數據來源」的佐證文件保存。
+                                            </p>
+                                            <button 
+                                                onClick={handleDownloadCSV}
+                                                disabled={!hasData}
+                                                className={`text-xs font-bold px-4 py-3 rounded transition-colors flex items-center gap-2 ${hasData ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-600 text-slate-400 cursor-not-allowed'}`}
+                                            >
+                                                下載測驗結果 (CSV)
+                                                <Icon name="file-text" size={14} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('dashboard');
+            const [quizHistory, setQuizHistory] = useState([]);
+            const [totalScore, setTotalScore] = useState(0);
+            // State for User Info
+            const [userInfo, setUserInfo] = useState({ name: '', department: '' });
+
+            const handleQuizComplete = (history, score) => {
+                setQuizHistory(history);
+                setTotalScore(score);
+                setActiveTab('analytics');
+            };
+
+            return (
+                <div className="min-h-screen pb-12">
+                    <Navbar activeTab={activeTab} setActiveTab={setActiveTab} />
+                    
+                    <main className="mt-4">
+                        {activeTab === 'dashboard' && <Dashboard setActiveTab={setActiveTab} />}
+                        {activeTab === 'syllabus' && <Syllabus />}
+                        {/* Pass userInfo and setUserInfo to Quiz */}
+                        {activeTab === 'quiz' && <Quiz onComplete={handleQuizComplete} userInfo={userInfo} setUserInfo={setUserInfo} />}
+                        {/* Pass userInfo to Analytics */}
+                        {activeTab === 'analytics' && <Analytics quizHistory={quizHistory} totalScore={totalScore} userInfo={userInfo} />}
+                    </main>
+
+                    <footer className="max-w-7xl mx-auto px-4 mt-12 text-center text-slate-400 text-sm">
+                        <p>© 2025 Boltun Corporation. Internal Training Material.</p>
+                        <p className="mt-1">Designed by ISO 14064-1 Lead Verifier & Instructional Design Team.</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
